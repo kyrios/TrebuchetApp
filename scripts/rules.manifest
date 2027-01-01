@@ -1,10 +1,16 @@
 # rules.manifest: the version-bound fixes (grade C = tied to a macOS/Rosetta build, grade D = tied to a game build).
 # Read by run-aoe2.sh for names and warnings. Each fix finds its own sites by fingerprint and switches itself off on
 # any other version; the launcher then says so. f54a also needs its Rosetta runtime in "rosetta=" (sha256 list,
-# comma-separated: the builds it was tested on; 5d0e8f9a… = macOS 27.2 26B123, 7bb4701e… = macOS 26.7.3 25G342). Format: rule <id> key=value ... (quote values with spaces).
+# comma-separated). Format: rule <id> key=value ... (quote values with spaces).
+# A runtime is listed if the fix was tested in the game on it, or if all its code and data sections are byte-identical
+# to one that was (only the UUID, version stamps and signature differ) and the fix's locator accepts it:
+#   tested in the game:      5d0e8f9a… = macOS 27.2 (26B123) and 27.2.1 (26B131); 7bb4701e… = 26.7.3 (25G342) and 26.7.2 (25G332)
+#   same code as 27.2:       2adfa4a9… = 27.0 (26A428) and 27.0.1 (26A434); 80a9783f… = 27.3 (26C62) and 27.3.1 (26C91)
+#   same code as 26.7.3:     73d99809… = 26.5.2 (25F84); 07416ace… = 26.6.2 (25G83); bddd5a18… = 26.7 (25G229) and 26.7.1 (25G241);
+#                            57742f7d… = 26.7.4 (25G429) and 26.7.5 (25G450)
 # pack = version of this rule set; a later update channel can replace this file (and pattern files it names)
 # without a new download of the binaries. See docs/rule-updates.md.
-pack 2026.11.26-1 format=1
+pack 2027.01.01-1 format=1
 rule reorder grade=D target=game name="Health-bar speed-up" off=AOE2_NO_REORDER status=mk_reorder pattern=builtin:mk_reorder.py
-rule f54a grade=C target=rosetta name="Stutter fix" off=AOE2_NO_F54A status=log:reclaimcap pattern=builtin:x87sidecar rosetta=5d0e8f9a10093a8af1fbae31b59917be2ad1b248c4a71bf570982ba5966c41c4,7bb4701e424cc0a3d8c78da03572ea6d61dc4fa38c0ca99fc4db1d837af5ce4a
+rule f54a grade=C target=rosetta name="Stutter fix" off=AOE2_NO_F54A status=log:reclaimcap pattern=builtin:x87sidecar rosetta=5d0e8f9a10093a8af1fbae31b59917be2ad1b248c4a71bf570982ba5966c41c4,7bb4701e424cc0a3d8c78da03572ea6d61dc4fa38c0ca99fc4db1d837af5ce4a,2adfa4a95ae456b4e44e316c4713d9dfcdd87d421a97b1b4c4fd848c562f3d28,80a9783fe3fcde932f25559195406b2dcc4fe50255b1743f29cd44c302b11b3d,73d998099fbb707a524ed05037d0d72404ee450104478761de8bc1cea3e7bf55,07416ace5466a31e4850543b93df4240ec963e1cc6e69b157ee904736b271e16,bddd5a18df493f0616fc537e48f26cc34b6fc6d466c1cc1d62653a9972c1a891,57742f7de575a076c510694edccff4331c333d25f5f25e260cd52c763d2f5294
 rule t13 grade=D target=game name="Faster return checks" off=AOE2_NO_T13 status=mk_rules pattern=builtin:mk_rules.py
