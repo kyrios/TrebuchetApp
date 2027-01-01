@@ -79,7 +79,7 @@ CONFIRM=2         # an unflagged instance must be seen this many polls in a row
 # An unanchored pattern would also match any shell or tool whose command line
 # merely mentions CaptureAge (including this script) and kill it. "." matches
 # both "\" and "/". It matches CaptureAge.exe in its install folder and nothing
-# else: never wineserver, AoE2, Steam, CaptureAge's updater (runs from Temp) or
+# else: never wineserver, AoE2, Steam, CaptureAge's updater (own folder, see updater_busy) or
 # "Uninstall CaptureAge.exe" (the updater runs it while it installs).
 CA_PATTERN="${CA_PATTERN:-^$(printf '%s' "$CA_EXE" | sed 's/[][(){}+*?|^$.]/./g; s/[\/\\]/./g')( |\$)}"
 
@@ -163,7 +163,8 @@ ca_in_runtime() {
   done
   return 0
 }
-ca_url_seen() { ca_lines | grep -oE 'captureage://[^ ]+' | head -1; }
+# No link is normal (the updater restarts CaptureAge without one): without "|| true", set -e would end the watchdog here.
+ca_url_seen() { ca_lines | grep -oE 'captureage://[^ ]+' | head -1 || true; }
 
 # Close CaptureAge's processes only: TERM, wait, then KILL what is left.
 ca_kill() {
@@ -254,8 +255,9 @@ seen=0          # we have seen CaptureAge running at least once
 bad=0           # consecutive polls with only unflagged instances
 gone=0          # consecutive polls with no instance at all
 GONE_LIMIT=$(( 120 / POLL ))   # 2 min with nothing running (after seen) -> user quit
-# Trebuchet: quit is seen after ~9 s, unless CaptureAge's updater/installer is busy (then the 2-min limit applies)
-updater_busy() { pgrep -if '^C:.users.crossover.AppData.Local.(Temp.*captureage|Programs.CaptureAge.Uninstall CaptureAge)' >/dev/null 2>&1; }
+# Trebuchet: quit is seen after ~9 s, unless CaptureAge's updater/installer is busy (then the 2-min limit applies).
+# The installer runs from AppData/Local/captureage-updater/pending ("CaptureAge 1.27.1 Setup.exe"), not only from Temp.
+updater_busy() { pgrep -if '^C:.users.crossover.AppData.Local.(Temp.*captureage|captureage-updater.|Programs.CaptureAge.Uninstall CaptureAge)' >/dev/null 2>&1; }
 
 while (( $(date +%s) < deadline )); do
   sleep "$POLL"
