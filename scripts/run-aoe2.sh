@@ -288,21 +288,19 @@ for ws in ${(f)"$(ps -axo comm= | grep '/wineserver$')"}; do
   fi
 done
 
-range=$(/usr/bin/python3 -I - "$unix_exe" <<'EOF' 2>/dev/null
-import struct, sys
-d = open(sys.argv[1], 'rb').read(4096)
-pe = struct.unpack_from('<I', d, 0x3c)[0]
-n = struct.unpack_from('<H', d, pe + 6)[0]
-osz = struct.unpack_from('<H', d, pe + 20)[0]
-base = struct.unpack_from('<Q', d, pe + 24 + 24)[0]
-sh = pe + 24 + osz
-for i in range(n):
-    name, vs, va = struct.unpack_from('<8sII', d, sh + 40 * i)
-    if name.rstrip(b'\0') == b'.text':
-        print('0x%x 0x%x' % (base + va, base + va + vs))
-EOF
-)
-[[ -z "$range" ]] && fallback "could not read the game's code range."
+# game-code.pl reads the game's files with macOS's own Perl. Never python3 here: without the Xcode command line tools it is
+# only a stub that fails (issue 30). On an error its one line says why; the player and the log get that reason.
+game_code() { LC_ALL=C /usr/bin/perl -T "$PREFIX/game-code.pl" "$@"; }
+range=$(game_code range "$unix_exe" 2>&1)
+if [[ ! "$range" =~ '^0x[0-9a-f]+ 0x[0-9a-f]+$' ]]; then
+  echo "range: not read from $unix_exe: ${range:-no output}" >> "$PREFIX/logs/reports-$stamp.log"
+  case "$range" in
+    *"Operation not permitted"*|*"Permission denied"*) fallback "macOS does not let Trebuchet read the game's program file. Check System Settings > Privacy & Security > Files and Folders." ;;
+    "cannot open the file"*|"cannot read the file"*) fallback "the game's program file could not be read." ;;
+    "not a Windows program file"*|"no .text section"*) fallback "the game's program file looks damaged. In Steam, verify the game's files." ;;
+    *) fallback "could not read the game's code range (details: Show Log)." ;;
+  esac
+fi
 
 # --- patched start ------------------------------------------------------------
 R="$copy_app/Contents/SharedSupport/CrossOver"
@@ -334,35 +332,35 @@ log="$PREFIX/logs/run-soft-$stamp.log"
 # --- reorder of the DLC wrapper at translation time (on unless AOE2_NO_REORDER=1) ---
 # Each health bar on screen makes the game ask "DLC 8 owned AND setting 14 on", with the
 # slow, anti-tamper-protected DLC lookup first. Rosetta is shown the same function with the
-# cheap setting check first (same result). Game memory is not written. mk_reorder.py finds
+# cheap setting check first (same result). Game memory is not written. game-code.pl finds
 # the function in this game build; if it cannot (game update), this start is plain Part A.
 reorder=off
 if (( want_reorder )); then
-  if subst=$(/usr/bin/python3 -I "$PREFIX/mk_reorder.py" exe "$unix_exe" 2>/dev/null) && [[ "$subst" == *AOE_SUBST_NEW=* ]]; then
+  if subst=$(game_code reorder "$unix_exe" 2>/dev/null) && [[ "$subst" == *AOE_SUBST_NEW=* ]]; then
     eval "$subst"; reorder=on
   else
     rule_off reorder "pattern not found in this game build"
   fi
 fi
 # --- T13 (hitch): the stack-cookie check shown to Rosetta in a tighter, identical form (default from defaults.conf) ---
-# mk_rules.py finds the check by fingerprint in this game build; if it cannot (game update), T13 is off and the player is told.
+# game-code.pl finds the check by fingerprint in this game build; if it cannot (game update), T13 is off and the player is told.
 # The sidecar reads AOE_SUBST_LIST; the reorder's single entry above becomes the list's first entry.
 t13=off
 if (( want_t13 )); then
-  t13_out=$(/usr/bin/python3 -I "$PREFIX/mk_rules.py" "$unix_exe" T13 2>/dev/null)
+  t13_out=$(game_code t13 "$unix_exe" 2>/dev/null)
   if [[ "$t13_out" == *AOE_SUBST_LIST=* ]]; then
     export AOE_SUBST_LIST="$(print -r -- "$t13_out" | sed -n 's/^AOE_SUBST_LIST=//p' | head -1)"; t13=on
     echo "rule t13: on ($(print -r -- "$t13_out" | grep -m1 '^RULESET'))" >> "$PREFIX/logs/reports-$stamp.log"
   else
     t13_why=$(print -r -- "$t13_out" | sed -n 's/^WARN rule T13: //p' | head -1)
-    rule_off t13 "${t13_why:-the locator could not run (python3 missing or failed)}"
+    rule_off t13 "${t13_why:-the locator could not run}"
   fi
 fi
 # --- report (never change): the bottle's C runtime (UCRT) ----------------------------
 # Logged at every start. One notification per version found, with an offer pointing to the README.
 # This launcher never changes the bottle; the move is the user's own, reversible step.
 ucrt_dll="$bottles/$bottle/drive_c/windows/system32/ucrtbase.dll"
-ucrt_ver=$(/usr/bin/python3 -I -c "import sys,re;d=open(sys.argv[1],'rb').read().decode('utf-16le','ignore');m=re.search(r'FileVersion\W+([0-9][0-9.]+)',d);print(m.group(1) if m else '?')" "$ucrt_dll" 2>/dev/null)
+ucrt_ver=$(game_code version "$ucrt_dll" 2>/dev/null)
 echo "ucrt: ${ucrt_ver:-not found} ($ucrt_dll)" >> "$PREFIX/logs/reports-$stamp.log"
 if (( want_ucrt_offer )) && [[ "$ucrt_ver" == 10.0.10137.* && ! -e "$PREFIX/.ucrt-notice-$ucrt_ver" ]]; then
   notify "Your bottle uses the 2015 C runtime ($ucrt_ver). Optional update: README, “Optional: current C runtime”. Nothing was changed."

@@ -38,7 +38,7 @@ fi
 payload_id() {
   { [[ -n "${PREBUILT:-}" ]] && (cd "$PREBUILT" && find . -type f ! -name '.*' ! -path './*.app/*' | LC_ALL=C sort | while read -r f; do print "$f $(sha "$f")"; done)
     print "MANIFEST $(sha "$mf_in")"
-    for f in run-aoe2.sh run-captureage.sh find-game.sh mk_reorder.py mk_rules.py rules.manifest defaults.conf names.conf install.sh; do [[ -f "$here/$f" ]] && print "$f $(sha "$here/$f")"; done
+    for f in run-aoe2.sh run-captureage.sh find-game.sh game-code.pl rules.manifest defaults.conf names.conf install.sh; do [[ -f "$here/$f" ]] && print "$f $(sha "$here/$f")"; done
   } | shasum -a 256 | cut -d' ' -f1
 }
 # --payload-id: print the id and stop. The app runs this at each Launch and compares it with PREFIX/.prepared.
@@ -114,12 +114,12 @@ if [[ -f "$here/run-captureage.sh" ]]; then
 fi
 # Version-bound rules (names, grades, where their patterns live). Its hash is listed too, so the
 # launcher's gate notices a changed file. A future signed update channel replaces this line's check.
-cp "$here/mk_reorder.py" "$PREFIX/mk_reorder.py"
-cp "$here/mk_rules.py" "$PREFIX/mk_rules.py"
+cp "$here/game-code.pl" "$PREFIX/game-code.pl"
+rm -f "$PREFIX/mk_reorder.py" "$PREFIX/mk_rules.py"   # from 2.2.x and older
 cp "$here/find-game.sh" "$PREFIX/find-game.sh"
 cp "$here/rules.manifest" "$PREFIX/rules.manifest"
 print "ours prefix:rules.manifest $(sha "$PREFIX/rules.manifest")" >> "$PREFIX/MANIFEST"
-for f in mk_reorder.py mk_rules.py find-game.sh; do print "ours prefix:$f $(sha "$PREFIX/$f")" >> "$PREFIX/MANIFEST"; done
+for f in game-code.pl find-game.sh; do print "ours prefix:$f $(sha "$PREFIX/$f")" >> "$PREFIX/MANIFEST"; done
 cp "$here/defaults.conf" "$PREFIX/defaults.conf"
 cp "$here/names.conf" "$PREFIX/names.conf"
 # Which fixes are compiled into the shipped binaries (the app shows their switches only then)
