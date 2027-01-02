@@ -5,6 +5,15 @@
     <link>https://kyrios.github.io/TrebuchetApp/appcast.xml</link>
     <language>en</language>
     <item>
+      <title>Trebuchet 2.2.2</title>
+      <pubDate>Fri, 01 Jan 2027 22:57:45 +0000</pubDate>
+      <sparkle:version>2.2.2</sparkle:version>
+      <sparkle:shortVersionString>2.2.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <link>https://github.com/kyrios/TrebuchetApp/releases/tag/v2.2.2</link>
+      <enclosure url="https://github.com/kyrios/TrebuchetApp/releases/download/v2.2.2/Trebuchet-2.2.2.dmg" type="application/x-apple-diskimage" sparkle:edSignature="FRAJOSx/B1iT0u4QeCQ9nGF3BVRwEhENKnaHKHBX1XLC7TSVlyu3+2i+2o/cdlNMs/pJhVVUWMPO2kNVMTMABA==" length="37354016"/>
+    </item>
+    <item>
       <title>Trebuchet 2.2.1</title>
       <pubDate>Thu, 26 Nov 2026 15:37:03 +0000</pubDate>
       <sparkle:version>2.2.1</sparkle:version>
