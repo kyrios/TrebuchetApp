@@ -47,7 +47,7 @@ Other CrossOver versions: build from source (see [Build from source](#build-from
 
 ◆ **Legend:** marked fixes change how a few parts of the game's code run, in ways no standard CrossOver setup does. No game file and no byte of the game's code is changed, and results are proven identical. Tested offline only. If you want zero difference from a standard CrossOver setup online, switch them off. The unmarked fixes work on Wine, DXMT or Rosetta's side.
 
-Swift Health Bars and Lean Stack Check are tied to the game version: after a game update they don't recognise, they switch themselves off and the app tells you. Hitch Guard is tied to the macOS version of Rosetta in the same way. Each fix's ⓘ in Settings explains what it does.
+Swift Health Bars and Lean Stack Check are tied to the game version: after a game update they don't recognise, they switch themselves off and the app tells you. Hitch Guard is tied to the macOS version of Rosetta in the same way. It works on macOS 26.5.2, 26.6.2, 26.7 to 26.7.5, 27.0, 27.0.1 and 27.2 to 27.3.1. Each fix's ⓘ in Settings explains what it does.
 
 ## The problem
 

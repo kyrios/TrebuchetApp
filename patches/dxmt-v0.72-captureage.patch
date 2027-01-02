@@ -10,18 +10,22 @@ E_NOINTERFACE for IDXGISurface* (byte-identical outputs in initpitch/exediff/tex
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 ---
-Trebuchet: DXMT patch for CaptureAge (shipped in Trebuchet 2.2.0)
+Trebuchet: DXMT patch for CaptureAge (shipped since Trebuchet 2.2.0; commit 4 since 2.2.2)
 =================================================================
 Base: DXMT v0.72 (https://github.com/3Shain/dxmt, tag v0.72 = 3d8d2aa) with
-patches/dxmt-v0.72-label-fix.patch applied first. This file holds 3 commits on top, as one file:
+patches/dxmt-v0.72-label-fix.patch applied first. This file holds 4 commits on top, as one file:
  1. IDXGISurface2 on ID3D11Texture2D, only inside CaptureAge.exe. CaptureAge draws its overlay with
     Direct2D on D3D11 textures (QueryInterface for IDXGISurface, then CreateDxgiSurfaceRenderTarget).
     Every other process, the game included, keeps E_NOINTERFACE as in stock DXMT.
  2. ID3D11DeviceContext1::SwapDeviceContextState, which Wine's d2d1 needs on a D3D11 device.
  3. Build: dxmt_command.metallib is compiled for macOS 14 / Metal 3.1, like airconv. Without a
     target, Xcode 27 builds it for macOS 27 only, and Metal on macOS 26 and older cannot load it.
-The game's own output is byte-identical with and without 1-2. v0.72 + the label-fix patch + this
-patch is the exact source of Trebuchet 2.2.0's d3d11.dll (sha256 4fb2e55bd579cd52...).
+ 4. IDXGIResource::GetUsage reports the texture's real uses, only inside CaptureAge.exe (stock DXMT v0.72
+    always answers 0). CaptureAge 1.27 hands the game world to Chromium as a shared texture, and
+    Chromium shows it only if the answer includes DXGI_USAGE_SHADER_INPUT. Before, it stayed black.
+The game's own output is byte-identical with and without 1-2, and 4 does nothing outside CaptureAge.exe.
+v0.72 + the label-fix patch + this patch is the exact source of Trebuchet 2.2.2's d3d11.dll (sha256
+28f28a360f7b8ca1...). Commits 1-3 alone give the one of 2.2.0 and 2.2.1 (4fb2e55bd579cd52...).
 Apply: git am dxmt-v0.72-label-fix.patch dxmt-v0.72-captureage.patch (or patch -p1 < each).
 License: MIT, like DXMT (Copyright (c) 3Shain and contributors); these changes are under the same license.
 
@@ -308,6 +312,49 @@ index 6bc8f32..4d02252 100644
 +dxmt_shaders_ir = metalir_generator.process(dxmt_shaders, extra_args: ['-std=metal3.1', '--target=air64-apple-macos14.0'])
  
  dxmt_shaders_lib = metallib_generator.process(dxmt_shaders_ir)
+ 
+-- 
+2.54.0 (Apple Git-157)
+
+From 4a2b8fe276014b757e79f6c7cf2414e5fba51103 Mon Sep 17 00:00:00 2001
+From: Thorsten Philipp <github@kyri0s.de>
+Date: Fri, 1 Jan 2027 23:38:47 +0100
+Subject: [PATCH] feat(d3d11): IDXGIResource::GetUsage from the bind flags, for
+ CaptureAge.exe only (game world of CaptureAge 1.27)
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ src/d3d11/d3d11_resource.hpp | 18 ++++++++++++++++++
+ 1 file changed, 18 insertions(+)
+
+diff --git a/src/d3d11/d3d11_resource.hpp b/src/d3d11/d3d11_resource.hpp
+index e154aa8..07901e2 100644
+--- a/src/d3d11/d3d11_resource.hpp
++++ b/src/d3d11/d3d11_resource.hpp
+@@ -261,6 +261,24 @@ public:
+       return E_INVALIDARG;
+     }
+     *pUsage = 0;
++    /* CaptureAge.exe only (like IDXGISurface above): Chromium's ANGLE accepts a shared D3D11 texture as a WebGL texture
++     * only if IDXGIResource::GetUsage reports DXGI_USAGE_SHADER_INPUT. CaptureAge 1.27 hands the game world over that
++     * way; with 0 it stayed black. Every other process still gets 0. */
++    if (DXGISurfaceEnabledForProcess()) {
++      DXGI_USAGE usage = 0;
++      if (desc.BindFlags & D3D11_BIND_SHADER_RESOURCE)
++        usage |= DXGI_USAGE_SHADER_INPUT;
++      if (desc.BindFlags & D3D11_BIND_RENDER_TARGET)
++        usage |= DXGI_USAGE_RENDER_TARGET_OUTPUT;
++      if (desc.BindFlags & D3D11_BIND_UNORDERED_ACCESS)
++        usage |= DXGI_USAGE_UNORDERED_ACCESS;
++      if (desc.MiscFlags & (D3D11_RESOURCE_MISC_SHARED | D3D11_RESOURCE_MISC_SHARED_KEYEDMUTEX |
++                            D3D11_RESOURCE_MISC_SHARED_NTHANDLE))
++        usage |= DXGI_USAGE_SHARED;
++      if (desc.Usage == D3D11_USAGE_IMMUTABLE)
++        usage |= DXGI_USAGE_READ_ONLY;
++      *pUsage = usage;
++    }
+     return S_OK;
+   }
  
 -- 
 2.54.0 (Apple Git-157)
