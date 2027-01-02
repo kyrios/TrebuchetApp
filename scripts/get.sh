@@ -7,9 +7,9 @@
 # copy of CrossOver on the first Launch. Nothing in your CrossOver app or in your bottle is changed.
 set -euo pipefail
 REPO=kyrios/TrebuchetApp
-TAG=v2.2.1
+TAG=v2.2.2
 ASSET=Trebuchet-${TAG#v}.dmg
-SHA256=6e44d0563b186f49ff03a92f14a6c4d3d383bf4be7be824f1deeba53e8602252
+SHA256=139aca4d1f3aaba4b18376d6f9912c1c58e9b8a9138bbc3fb3232572dc0e13f8
 CX_VERSION=26.3.0.39832
 MIN_MACOS=26   # the release's LSMinimumSystemVersion (major); set together with TAG and SHA256
 CX_APP=${CX_APP:-/Applications/CrossOver.app}
