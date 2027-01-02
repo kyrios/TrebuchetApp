@@ -1,7 +1,7 @@
 # Checks on every push to main and every pull request (and by hand). Builds nothing that ships and holds no secret.
 # Runs on GitHub's macOS runners only (public repository: never a self-hosted runner here).
 #  - syntax of every shell script (zsh -n / bash -n by shebang) and the Python helpers;
-#  - unit tests that need no CrossOver or game (test/find_game_test.sh);
+#  - unit tests that need no CrossOver or game (test/find_game_test.sh, test/game_code_test.sh);
 #  - the launcher builds from this commit (launcher/build-app.sh, ad hoc signed, no payload);
 #  - audit-minos and audit-diagnostics on that build, and on the app in the latest PUBLISHED release's DMG with this
 #    commit's audit scripts and allowlist (catches an audit or allowlist change that would fail the shipped files).
@@ -40,10 +40,13 @@ jobs:
             else zsh -n "$f" || { echo "::error file=$f::zsh syntax"; rc=1; }; fi
           done
           python3 -m py_compile scripts/*.py || rc=1
+          /usr/bin/perl -Tc scripts/game-code.pl || rc=1
           exit $rc
 
       - name: Unit tests (no CrossOver needed)
-        run: zsh test/find_game_test.sh
+        run: |
+          zsh test/find_game_test.sh
+          zsh test/game_code_test.sh
 
       - name: Build the launcher
         run: |

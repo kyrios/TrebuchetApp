@@ -109,7 +109,7 @@ BISON_BIN=/opt/homebrew/opt/bison/bin \
 
 What `install.sh` sets up (the app does the same on its first Launch, from the files inside it):
 - `SoftFault-CrossOver.app`: an APFS clone of your CrossOver with the patched ntdll, in the install folder. Your `/Applications/CrossOver.app` is not modified.
-- The sidecar, `run-aoe2.sh` and `mk_reorder.py` in the same folder.
+- The sidecar, `run-aoe2.sh` and `game-code.pl` in the same folder.
 - Run as `./scripts/install.sh`, it also puts the app into `~/Applications`; `launcher/build-app.sh` builds the app on its own.
 
 ## Use
